@@ -5,6 +5,9 @@ install:
 format:
 	black *.py
 
+test:
+	python -m pytest -q
+
 train:
 	python train.py
 
@@ -33,4 +36,4 @@ push-hub:
 
 deploy: hf-login push-hub
 
-all: install format train eval update-branch deploy
+all: install format test train eval update-branch deploy
