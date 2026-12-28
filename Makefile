@@ -15,7 +15,7 @@ train:
 	python train.py
 
 gate:
-	python check_metrics.py --min-r2 0.85
+	python check_metrics.py --min-r2 0.95
 
 eval:
 	echo "## Model Metrics" > report.md
