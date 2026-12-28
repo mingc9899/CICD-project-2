@@ -32,6 +32,7 @@ for col in FEATURE_COLS:
 NEIGHBORHOODS = sorted(train_df["Neighborhood"].dropna().unique().tolist())
 QUALITY_LABELS = ["Po", "Fa", "TA", "Gd", "Ex"]
 
+
 @spaces.GPU
 def predict_price(
     overall_qual,
@@ -59,18 +60,51 @@ def predict_price(
     prediction = pipe.predict(input_df)[0]
     return f"${prediction:,.0f}"
 
+
 demo = gr.Interface(
     fn=predict_price,
     inputs=[
-        gr.Slider(1, 10, value=int(default_row["Overall Qual"]), step=1, label="Overall Quality (1=Poor, 10=Excellent)"),
-        gr.Number(value=float(default_row["Gr Liv Area"]), label="Above-Ground Living Area (sq ft)"),
-        gr.Number(value=float(default_row["Total Bsmt SF"]), label="Total Basement Area (sq ft)"),
-        gr.Slider(0, 4, value=int(default_row["Garage Cars"]), step=1, label="Garage Capacity (cars)"),
-        gr.Number(value=int(default_row["Year Built"]), label="Year Built", precision=0),
-        gr.Slider(0, 4, value=int(default_row["Full Bath"]), step=1, label="Full Bathrooms"),
-        gr.Slider(0, 8, value=int(default_row["Bedroom AbvGr"]), step=1, label="Bedrooms Above Ground"),
-        gr.Dropdown(NEIGHBORHOODS, value=default_row["Neighborhood"], label="Neighborhood"),
-        gr.Dropdown(QUALITY_LABELS, value=default_row["Kitchen Qual"], label="Kitchen Quality"),
+        gr.Slider(
+            1,
+            10,
+            value=int(default_row["Overall Qual"]),
+            step=1,
+            label="Overall Quality (1=Poor, 10=Excellent)",
+        ),
+        gr.Number(
+            value=float(default_row["Gr Liv Area"]),
+            label="Above-Ground Living Area (sq ft)",
+        ),
+        gr.Number(
+            value=float(default_row["Total Bsmt SF"]),
+            label="Total Basement Area (sq ft)",
+        ),
+        gr.Slider(
+            0,
+            4,
+            value=int(default_row["Garage Cars"]),
+            step=1,
+            label="Garage Capacity (cars)",
+        ),
+        gr.Number(
+            value=int(default_row["Year Built"]), label="Year Built", precision=0
+        ),
+        gr.Slider(
+            0, 4, value=int(default_row["Full Bath"]), step=1, label="Full Bathrooms"
+        ),
+        gr.Slider(
+            0,
+            8,
+            value=int(default_row["Bedroom AbvGr"]),
+            step=1,
+            label="Bedrooms Above Ground",
+        ),
+        gr.Dropdown(
+            NEIGHBORHOODS, value=default_row["Neighborhood"], label="Neighborhood"
+        ),
+        gr.Dropdown(
+            QUALITY_LABELS, value=default_row["Kitchen Qual"], label="Kitchen Quality"
+        ),
     ],
     outputs=gr.Textbox(label="Predicted Sale Price"),
     title="House Price Predictor",

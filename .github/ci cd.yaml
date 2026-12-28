@@ -1,4 +1,4 @@
-name: Continuous Integration
+name: CI/CD
 
 on:
   pull_request:
@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   train-and-evaluate:
@@ -22,7 +23,9 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Set up CML
         uses: iterative/setup-cml@v2
@@ -30,11 +33,17 @@ jobs:
       - name: Install dependencies
         run: make install
 
-      - name: Format code
-        run: make format
+      - name: Check formatting
+        run: make lint
+
+      - name: Run tests
+        run: make test
 
       - name: Train model
         run: make train
+
+      - name: Quality gate (minimum R2)
+        run: make gate
 
       - name: Evaluate model
         run: make eval
@@ -49,8 +58,42 @@ jobs:
           echo '![Predicted vs Actual](./Results/model_results.png)' >> report.md
           cml comment create report.md
 
+      - name: Save trained model for deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model
+          path: |
+            Model/
+            Results/
+          retention-days: 7
+
       - name: Update branch with new results
         env:
           USER_NAME: ${{ secrets.USER_NAME }}
           USER_EMAIL: ${{ secrets.USER_EMAIL }}
         run: make update-branch USER_NAME="$USER_NAME" USER_EMAIL="$USER_EMAIL"
+
+  deploy:
+    # Runs only after tests and the quality gate pass, and never for pull requests.
+    needs: train-and-evaluate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the model that passed the gate
+        uses: actions/download-artifact@v4
+        with:
+          name: trained-model
+          path: .
+
+      - name: Deploy to Hugging Face Space
+        env:
+          HF: ${{ secrets.HF }}
+        run: make deploy HF="$HF"

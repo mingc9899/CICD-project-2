@@ -3,13 +3,19 @@ install:
 		pip install -r requirements.txt
 
 format:
-	black *.py
+	black .
+
+lint:
+	black --check .
 
 test:
 	python -m pytest -q
 
 train:
 	python train.py
+
+gate:
+	python check_metrics.py --min-r2 0.85
 
 eval:
 	echo "## Model Metrics" > report.md
@@ -36,4 +42,4 @@ push-hub:
 
 deploy: hf-login push-hub
 
-all: install format test train eval update-branch deploy
+all: install lint test train gate eval update-branch deploy
