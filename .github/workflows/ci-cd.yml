@@ -27,9 +27,6 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Set up CML
-        uses: iterative/setup-cml@v2
-
       - name: Install dependencies
         run: make install
 
@@ -48,16 +45,6 @@ jobs:
       - name: Evaluate model
         run: make eval
 
-      - name: Write CML report
-        env:
-          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "## Model Metrics" > report.md
-          cat Results/metrics.txt >> report.md
-          echo '\n## Predicted vs. Actual' >> report.md
-          echo '![Predicted vs Actual](./Results/model_results.png)' >> report.md
-          cml comment create report.md
-
       - name: Save trained model for deployment
         uses: actions/upload-artifact@v4
         with:
@@ -72,6 +59,28 @@ jobs:
           USER_NAME: ${{ secrets.USER_NAME }}
           USER_EMAIL: ${{ secrets.USER_EMAIL }}
         run: make update-branch USER_NAME="$USER_NAME" USER_EMAIL="$USER_EMAIL"
+
+      - name: Publish report
+        # The plot is pushed to the `update` branch by the previous step, so the
+        # report can link to it by URL (PR comments can't embed local files).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLOT_URL: https://raw.githubusercontent.com/${{ github.repository }}/update/Results/model_results.png?run=${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "## Model Metrics"
+            cat Results/metrics.txt
+            echo
+            echo
+            echo "## Predicted vs. Actual"
+            echo
+            echo "![Predicted vs Actual]($PLOT_URL)"
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr comment "$PR_NUMBER" --body-file report.md
+          fi
 
   deploy:
     # Runs only after tests and the quality gate pass, and never for pull requests.
